@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHRO Bangalore — Cash Cows vs. Core ICP Lever Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #0f172a;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #10b981;
+      --chart-4: #94a3b8;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; }
+    .pill-btn {
+      transition: all 0.15s ease;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted-foreground);
+    }
+    .pill-btn:hover {
+      border-color: var(--primary);
+      color: var(--foreground);
+    }
+    .pill-btn.active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .matrix-cell {
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      cursor: pointer;
+    }
+    .matrix-cell:hover {
+      transform: scale(1.04);
+      outline: 2px solid var(--primary);
+    }
+    .matrix-cell.selected-cell {
+      outline: 2px solid var(--primary);
+      box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--primary);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+
+    <!-- Header & Thesis Banner -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 text-xs font-medium text-[var(--muted-foreground)] uppercase tracking-wider">
+            <span>CHRO Bangalore · 10 Dec 2026</span>
+            <span>•</span>
+            <span>180 VIP Delegates → 146 Unique Companies</span>
+          </div>
+          <h1 class="text-xl md:text-2xl font-bold mt-1">Cash Cows vs. Core ICP — Interactive Lever Explorer</h1>
+          <p class="text-sm text-[var(--muted-foreground)] mt-1">
+            Strategic thesis: This room is heavily weighted toward <strong class="text-[var(--foreground)]">Cash Cows</strong> (500–5,000+ Listed, MNC/GCC, PE &amp; Enterprise accounts with large annual offsite budgets) and has <strong class="text-[var(--foreground)]">fewer Core ICP VC-funded startups</strong>. Play across the levers below to test exact intersections and sponsorship ROI.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-export" class="px-3 py-2 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+            Export Filtered CSV
+          </button>
+          <button id="btn-reset" class="px-3 py-2 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80 cursor-pointer">
+            Reset All
+          </button>
+        </div>
+      </div>
+
+      <!-- One-Click Presets -->
+      <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border)]">
+        <span class="text-xs font-semibold text-[var(--muted-foreground)] mr-1">Quick Presets:</span>
+        <button data-preset="all" class="preset-btn pill-btn active px-3 py-1.5 rounded-full text-xs cursor-pointer">All 146 Companies</button>
+        <button data-preset="cashcows" class="preset-btn pill-btn px-3 py-1.5 rounded-full text-xs cursor-pointer">Cash Cows Only (77)</button>
+        <button data-preset="coreicp" class="preset-btn pill-btn px-3 py-1.5 rounded-full text-xs cursor-pointer">Core ICP / VC-Funded (33)</button>
+        <button data-preset="chro_admin" class="preset-btn pill-btn px-3 py-1.5 rounded-full text-xs cursor-pointer">Strict CHRO + Admin (14)</button>
+        <button data-preset="senior_dm" class="preset-btn pill-btn px-3 py-1.5 rounded-full text-xs cursor-pointer">All Senior HR/Admin DMs (87)</button>
+        <button data-preset="sweetspot" class="preset-btn pill-btn px-3 py-1.5 rounded-full text-xs cursor-pointer">Senior DM + 500+ Emp (56)</button>
+        <button data-preset="cashcow_dm" class="preset-btn pill-btn px-3 py-1.5 rounded-full text-xs cursor-pointer">Cash Cows × Senior DM</button>
+        <button data-preset="icp_dm" class="preset-btn pill-btn px-3 py-1.5 rounded-full text-xs cursor-pointer">Core ICP × Senior DM</button>
+      </div>
+    </div>
+
+    <!-- KPI Strip + Cash Cow vs Core ICP Split Bar -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="text-xs text-[var(--muted-foreground)]">Matching Companies</div>
+        <div id="kpi-total" class="text-2xl font-bold mt-1 tabular-nums">146</div>
+        <div id="kpi-delegates" class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular-nums">180 delegates</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="text-xs text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full inline-block" style="background: var(--chart-1)"></span>
+          Cash Cows
+        </div>
+        <div id="kpi-cashcow" class="text-2xl font-bold mt-1 tabular-nums">77</div>
+        <div id="kpi-cashcow-pct" class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular-nums">52.7% of filtered</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="text-xs text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full inline-block" style="background: var(--chart-2)"></span>
+          Core ICP (VC)
+        </div>
+        <div id="kpi-icp" class="text-2xl font-bold mt-1 tabular-nums">33</div>
+        <div id="kpi-icp-pct" class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular-nums">22.6% of filtered</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="text-xs text-[var(--muted-foreground)] flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full inline-block" style="background: var(--chart-4)"></span>
+          Mid / Long-Tail
+        </div>
+        <div id="kpi-tail" class="text-2xl font-bold mt-1 tabular-nums">36</div>
+        <div id="kpi-tail-pct" class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular-nums">24.7% of filtered</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 col-span-2 md:col-span-1">
+        <div class="text-xs text-[var(--muted-foreground)]">500+ Employee Share</div>
+        <div id="kpi-500plus" class="text-2xl font-bold mt-1 tabular-nums">92</div>
+        <div id="kpi-500plus-pct" class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular-nums">63.0% enterprise scale</div>
+      </div>
+    </div>
+
+    <!-- Visual Composition Bar -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-semibold">Room Composition (Cash Cows vs. Core ICP vs. Long-Tail)</span>
+        <span id="ratio-label" class="text-[var(--muted-foreground)] font-mono">2.3× more Cash Cows than Core ICP</span>
+      </div>
+      <div class="w-full h-4 rounded-full overflow-hidden flex bg-[var(--secondary)]">
+        <div id="bar-cashcow" class="h-full transition-all duration-300" style="width: 52.7%; background: var(--chart-1)"></div>
+        <div id="bar-icp" class="h-full transition-all duration-300" style="width: 22.6%; background: var(--chart-2)"></div>
+        <div id="bar-tail" class="h-full transition-all duration-300" style="width: 24.7%; background: var(--chart-4)"></div>
+      </div>
+    </div>
+
+    <!-- Interactive Filter Levers -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Filter Levers (Multi-Select)</h2>
+        <input id="search-input" type="text" placeholder="Search company, industry, or designation..." class="w-full sm:w-72 px-3 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)]">1. Account Segment</div>
+          <div id="lever-segment" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)]">2. Employee Size</div>
+          <div id="lever-emp" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)]">3. Attending Role / Seniority</div>
+          <div id="lever-role" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)]">4. Funding / Ownership</div>
+          <div id="lever-fund" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Matrix + ROI Simulator Grid -->
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+
+      <!-- Clickable Funding x Employee Size Heatmap Matrix -->
+      <div class="xl:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3 overflow-x-auto">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">Funding × Employee Size Intersection Matrix</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Click any cell to isolate those exact companies below. Click again to clear.</p>
+          </div>
+          <span id="cell-badge" class="hidden text-xs px-2.5 py-1 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-medium"></span>
+        </div>
+        <table class="w-full text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="text-left py-2 pr-3 font-semibold">Funding / Ownership</th>
+              <th class="text-center py-2 px-2 font-semibold">&lt;200</th>
+              <th class="text-center py-2 px-2 font-semibold">200–500</th>
+              <th class="text-center py-2 px-2 font-semibold">500–1,000</th>
+              <th class="text-center py-2 px-2 font-semibold">1,000–5,000</th>
+              <th class="text-center py-2 px-2 font-semibold">5,000+</th>
+              <th class="text-right py-2 pl-2 font-semibold">Total</th>
+            </tr>
+          </thead>
+          <tbody id="matrix-body"></tbody>
+        </table>
+      </div>
+
+      <!-- Sponsorship Deal-Math / ROI Simulator -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div>
+          <h2 class="text-sm font-bold">Sponsorship Deal-Math Simulator</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Runs live on your currently filtered Cash Cows &amp; Core ICP counts.</p>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="text-[var(--muted-foreground)]">Sponsorship Cost</span>
+              <span id="val-cost" class="font-mono font-semibold">₹4.0 L</span>
+            </div>
+            <input id="sl-cost" type="range" min="1" max="12" step="0.5" value="4" class="w-full accent-[var(--primary)] cursor-pointer" />
+          </div>
+
+          <div class="pt-2 border-t border-[var(--border)]">
+            <div class="flex justify-between mb-1">
+              <span class="text-[var(--muted-foreground)]">Cash Cow Conversion Rate</span>
+              <span id="val-cc-conv" class="font-mono font-semibold">4%</span>
+            </div>
+            <input id="sl-cc-conv" type="range" min="0" max="20" step="1" value="4" class="w-full accent-[var(--primary)] cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="text-[var(--muted-foreground)]">Avg Cash Cow Deal Size</span>
+              <span id="val-cc-deal" class="font-mono font-semibold">₹18 L</span>
+            </div>
+            <input id="sl-cc-deal" type="range" min="5" max="50" step="1" value="18" class="w-full accent-[var(--primary)] cursor-pointer" />
+          </div>
+
+          <div class="pt-2 border-t border-[var(--border)]">
+            <div class="flex justify-between mb-1">
+              <span class="text-[var(--muted-foreground)]">Core ICP Conversion Rate</span>
+              <span id="val-icp-conv" class="font-mono font-semibold">6%</span>
+            </div>
+            <input id="sl-icp-conv" type="range" min="0" max="25" step="1" value="6" class="w-full accent-[var(--primary)] cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="text-[var(--muted-foreground)]">Avg Core ICP Deal Size</span>
+              <span id="val-icp-deal" class="font-mono font-semibold">₹10 L</span>
+            </div>
+            <input id="sl-icp-deal" type="range" min="3" max="30" step="1" value="10" class="w-full accent-[var(--primary)] cursor-pointer" />
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2 text-xs">
+          <div class="flex justify-between">
+            <span class="text-[var(--muted-foreground)]">Est. Cash Cow Revenue</span>
+            <span id="out-cc-rev" class="font-mono font-semibold">₹55.4 L (3.1 deals)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-[var(--muted-foreground)]">Est. Core ICP Revenue</span>
+            <span id="out-icp-rev" class="font-mono font-semibold">₹19.8 L (2.0 deals)</span>
+          </div>
+          <div class="flex justify-between pt-2 border-t border-[var(--border)] text-sm font-bold">
+            <span>Projected Total Revenue</span>
+            <span id="out-tot-rev" class="font-mono" style="color: var(--success)">₹75.2 L</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-[var(--muted-foreground)]">Implied ROI Multiple</span>
+            <span id="out-roi" class="font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)]">18.8×</span>
+          </div>
+          <div id="out-share-note" class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">
+            74% of projected revenue comes from Cash Cows.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtered Company Table -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold">Filtered Target Accounts (<span id="table-count">146</span>)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Sorted by Segment priority &amp; Company scale. Click column headers to sort.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+          <span>Sort by:</span>
+          <select id="sort-select" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs">
+            <option value="seg">Segment (Cash Cows first)</option>
+            <option value="icp">Segment (Core ICP first)</option>
+            <option value="emp_desc">Employee Size (Largest first)</option>
+            <option value="name">Company Name (A–Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[540px] overflow-y-auto border border-[var(--border)] rounded-lg">
+        <table class="w-full text-xs border-collapse">
+          <thead class="sticky top-0 bg-[var(--card)] border-b border-[var(--border)] z-10">
+            <tr class="text-[var(--muted-foreground)]">
+              <th class="text-left py-2.5 px-3 font-semibold">#</th>
+              <th class="text-left py-2.5 px-3 font-semibold">Company</th>
+              <th class="text-left py-2.5 px-3 font-semibold">Segment</th>
+              <th class="text-left py-2.5 px-3 font-semibold">Attending Designation(s)</th>
+              <th class="text-left py-2.5 px-3 font-semibold">Industry</th>
+              <th class="text-left py-2.5 px-3 font-semibold">Employees</th>
+              <th class="text-left py-2.5 px-3 font-semibold">Funding Stage &amp; Amount</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DATA = [{"c":"Exceleron Software","ind":"Utility Software / FinTech","emp":"50-100","eb":"<200","st":"Merged (Empower Grid Holdings)","fc":"Acquired / Merged","amt":"Undisclosed (2024)","seg":"Mid / Long-Tail","desigs":["Admin HR Director"],"roles":["Admin/Workplace"]},{"c":"Sobha Ltd.","ind":"Real Estate","emp":"4,400-4,500+","eb":"1,000–5,000","st":"Public (NSE/BSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["AGM","DGM","HRBP"],"roles":["GM/AGM/Manager HR"]},{"c":"Total Environment Building Systems Pvt Ltd","ind":"Real Estate","emp":"2,000-2,500","eb":"1,000–5,000","st":"Private Equity","fc":"PE / Strategic Equity","amt":"₹1,300 Cr (2025)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["AGM | HR","AGM | HR","DGM -Human Resources"],"roles":["GM/AGM/Manager HR"]},{"c":"CommScope","ind":"Telecommunications & Networking Equipment","emp":"1,000-5,000","eb":"5,000+","st":"Public (NASDAQ)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Area HR Manager"],"roles":["GM/AGM/Manager HR"]},{"c":"Royal Orchid Hotels","ind":"Hospitality","emp":"800-1,000","eb":"1,000–5,000","st":"Public (NSE/BSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Assistant Vice President Human Resources"],"roles":["VP/Head HR"]},{"c":"Innoviti Technologies","ind":"Fintech","emp":"250-500","eb":"500–1,000","st":"Series M","fc":"Late-Stage VC (Series C+)","amt":"₹104 Cr (2026)","seg":"Core ICP (VC-Funded)","desigs":["Assistant Vice President Human Resources"],"roles":["VP/Head HR"]},{"c":"Livspace","ind":"Home Interiors & PropTech","emp":"6,000-7,500","eb":"5,000+","st":"Series F","fc":"Late-Stage VC (Series C+)","amt":"$180M (2022)","seg":"Core ICP (VC-Funded)","desigs":["Associate Director - HRBP","Head - HR"],"roles":["Director HR","VP/Head HR"]},{"c":"Qualitrix Technologies","ind":"IT Services / Software Testing","emp":"150-400","eb":"200–500","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["Associate Director-HR"],"roles":["Director HR"]},{"c":"Ati Robotics","ind":"Robotics & Industrial Automation","emp":"200-250+","eb":"200–500","st":"Series B","fc":"Early/Mid VC (Seed–Series B)","amt":"$20M (2025)","seg":"Core ICP (VC-Funded)","desigs":["Associate Manager - Human Resources","Senior Manager - Human Resources","VP - Human Resources"],"roles":["GM/AGM/Manager HR","VP/Head HR"]},{"c":"Crum & Forster","ind":"Insurance","emp":"2,700-3,200","eb":"1,000–5,000","st":"Subsidiary (Fairfax Financial)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Subsidiary)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["AVP - HR"],"roles":["VP/Head HR"]},{"c":"Akshayakalpa Farms and Foods Pvt. Ltd.","ind":"Organic Dairy / Agri-Tech & D2C Food","emp":"700-800+","eb":"500–1,000","st":"Series D","fc":"Late-Stage VC (Series C+)","amt":"₹175 Cr (2026)","seg":"Core ICP (VC-Funded)","desigs":["AVP – Talent Acquisition"],"roles":["VP/Head HR"]},{"c":"Moolya Software Testing PVt Ltd","ind":"Software Testing / QA Services","emp":"50-200","eb":"200–500","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["AVP HR","Senior Executive – Human Relations"],"roles":["Other / Non-HR","VP/Head HR"]},{"c":"Ultraviolette Automotive","ind":"EV / Automotive","emp":"500-600","eb":"500–1,000","st":"Series E","fc":"Late-Stage VC (Series C+)","amt":"$85M (2026)","seg":"Core ICP (VC-Funded)","desigs":["AVP HR"],"roles":["VP/Head HR"]},{"c":"Husk Power","ind":"CleanTech / Renewable Energy","emp":"800-1,200","eb":"1,000–5,000","st":"Series D","fc":"Late-Stage VC (Series C+)","amt":"$103M (2023)","seg":"Core ICP (VC-Funded)","desigs":["Chief People Officer"],"roles":["CHRO/CPO"]},{"c":"WROGN","ind":"Apparel / D2C Fashion","emp":"250-300","eb":"200–500","st":"Strategic Equity (Aditya Birla Group)","fc":"PE / Strategic Equity","amt":"₹75 Cr (2024)","seg":"Mid / Long-Tail","desigs":["Chief People Officer"],"roles":["CHRO/CPO"]},{"c":"Kino Haus Group","ind":"Video Production / Media & Entertainment","emp":"1-10 (plus freelance network)","eb":"<200","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["CHRO"],"roles":["CHRO/CPO"]},{"c":"Remidio Innovative Solutions Pvt Ltd","ind":"MedTech / Healthcare","emp":"200-250","eb":"200–500","st":"Strategic Equity (Sun Pharma)","fc":"PE / Strategic Equity","amt":"$18.1M (2023)","seg":"Mid / Long-Tail","desigs":["CHRO","Head-HR Operations","Head-Talent Acquisiton"],"roles":["CHRO/CPO","VP/Head HR"]},{"c":"Bhartiya Converge","ind":"GCC Enablement / Corporate Infrastructure","emp":"Undisclosed (Bhartiya Urban: ~270-350; Group: 30,000+)","eb":"200–500","st":"Subsidiary (Bhartiya Group / Bhartiya Urban)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Subsidiary)","seg":"Mid / Long-Tail","desigs":["CHRO"],"roles":["CHRO/CPO"]},{"c":"ARSS Infrastructure Projects Limited","ind":"Construction & Engineering / Infrastructure","emp":"~571","eb":"500–1,000","st":"Public (NSE/BSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["CHRO"],"roles":["CHRO/CPO"]},{"c":"Group Companies (AdisTulip Global, Viggo, Adwortech","ind":"Business Consulting / Health & Tech Solutions (Unverified Group)","emp":"Undisclosed (Adwortech: <50; AdisTulip Global unverified)","eb":"<200","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"Undisclosed","seg":"Mid / Long-Tail","desigs":["CHRO"],"roles":["CHRO/CPO"]},{"c":"e2E Rail & Nova Control Tecnologix","ind":"RailTech / Railway Engineering & Signalling","emp":"~353","eb":"200–500","st":"Public (NSE Emerge)","fc":"Public (Listed)","amt":"₹84.22 Cr IPO (2026)","seg":"Mid / Long-Tail","desigs":["CHRO"],"roles":["CHRO/CPO"]},{"c":"Hilton Hotels Bengaluru","ind":"Hospitality & Hotels","emp":"250-1,000","eb":"1,000–5,000","st":"Subsidiary / Managed (Hilton Worldwide, NYSE: HLT)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Public / Subsidiary)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Cluster Director of HR"],"roles":["Director HR"]},{"c":"HAL","ind":"Aerospace & Defense","emp":"~35,566","eb":"5,000+","st":"Public (NSE/BSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["CM HR"],"roles":["Other / Non-HR"]},{"c":"Paul John Resorts & Hotels","ind":"Hospitality & Luxury Resorts","emp":"470-500","eb":"500–1,000","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["Corporate HR Generalist","General Manager Human Resources"],"roles":["GM/AGM/Manager HR","Other / Non-HR"]},{"c":"Reliance Retail","ind":"Retail & E-Commerce","emp":"200,000+","eb":"5,000+","st":"Private Equity (Subsidiary of Reliance Industries)","fc":"Subsidiary / MNC / GCC","amt":"₹4,966.80 Cr / ~$597M (2023)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Deputy General Manager"],"roles":["Other / Non-HR"]},{"c":"Havells India Ltd","ind":"Electrical Equipment & Consumer Durables (FMEG)","emp":"~7,600","eb":"5,000+","st":"Public (NSE/BSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Deputy General Manager HR","Manager HR"],"roles":["GM/AGM/Manager HR"]},{"c":"National E- Governance Services Limited (NeSL)","ind":"Fintech / Digital Public Infrastructure (Information Utility)","emp":"200-500","eb":"500–1,000","st":"PSU & Bank-Backed (Unlisted)","fc":"Other (NGO / VC Fund / PSU)","amt":"N/A (Promoter / Bank-Backed)","seg":"Mid / Long-Tail","desigs":["Deputy Vice President Human Resources"],"roles":["VP/Head HR"]},{"c":"Alif Semiconductor","ind":"Semiconductors","emp":"150-220","eb":"200–500","st":"Acquired by Analog Devices","fc":"Acquired / Merged","amt":"$1.35B Acquisition (2026)","seg":"Mid / Long-Tail","desigs":["Director – HR, India"],"roles":["Director HR"]},{"c":"vyapar","ind":"Fintech / SMB Accounting SaaS","emp":"1,500-1,750","eb":"1,000–5,000","st":"Series B","fc":"Early/Mid VC (Seed–Series B)","amt":"$30M (2022)","seg":"Core ICP (VC-Funded)","desigs":["Director & Head HR"],"roles":["VP/Head HR"]},{"c":"Veltris","ind":"IT Services & Digital Product Engineering","emp":"600-700+","eb":"500–1,000","st":"Private Equity (Trive Capital & BayLink Capital)","fc":"PE / Strategic Equity","amt":"Undisclosed (2023)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Director HR","Senior TA"],"roles":["Director HR","Other / Non-HR"]},{"c":"synechron","ind":"IT Services / Digital Consulting","emp":"~16,000","eb":"5,000+","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Director HR"],"roles":["Director HR"]},{"c":"Tessell","ind":"Enterprise SaaS / Cloud Database (DBaaS)","emp":"150-250","eb":"200–500","st":"Series B","fc":"Early/Mid VC (Seed–Series B)","amt":"$60M (2025)","seg":"Core ICP (VC-Funded)","desigs":["Director HR","Senior Director, Operations"],"roles":["Director HR","Other / Non-HR"]},{"c":"Johnson Controls","ind":"Building Technologies / Industrials","emp":"~84,000","eb":"5,000+","st":"Public (NYSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Director HR- India"],"roles":["Director HR"]},{"c":"Lumen Technologies","ind":"Telecommunications / Networking","emp":"~21,000","eb":"5,000+","st":"Public (NYSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Director HR Technology"],"roles":["Director HR"]},{"c":"Jedi Software Engineering LLP","ind":"Healthcare IT / Software Engineering","emp":"~600","eb":"500–1,000","st":"Subsidiary (symplr)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Subsidiary)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Director Human Resources"],"roles":["Director HR"]},{"c":"Neurofin AI Technologies","ind":"Fintech / Enterprise AI SaaS","emp":"~30","eb":"<200","st":"Seed","fc":"Early/Mid VC (Seed–Series B)","amt":"$1.6M (2025)","seg":"Core ICP (VC-Funded)","desigs":["Founder's Office| Founding HR"],"roles":["Other / Non-HR"]},{"c":"Creative Synergies Group","ind":"Engineering & Digital Services","emp":"1,000-1,500","eb":"1,000–5,000","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["General Manager - HRBP","Vice President - HR"],"roles":["GM/AGM/Manager HR","VP/Head HR"]},{"c":"Fossil Group India","ind":"Consumer Goods / Fashion & Accessories","emp":"100-500","eb":"500–1,000","st":"Subsidiary (Fossil Group)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Subsidiary)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["General Manager HR"],"roles":["GM/AGM/Manager HR"]},{"c":"smallcase technologies","ind":"Fintech / WealthTech","emp":"300-400","eb":"200–500","st":"Series D","fc":"Late-Stage VC (Series C+)","amt":"$50M (2025)","seg":"Core ICP (VC-Funded)","desigs":["General Manager Talent Acquisition"],"roles":["GM/AGM/Manager HR"]},{"c":"DiFACTO Robotics and Automation","ind":"Industrial Robotics & Automation","emp":"201-500","eb":"500–1,000","st":"Series A","fc":"Early/Mid VC (Seed–Series B)","amt":"₹40 Cr (2024)","seg":"Core ICP (VC-Funded)","desigs":["General Manager-Human Resources"],"roles":["GM/AGM/Manager HR"]},{"c":"John Crane, a Smiths Company","ind":"Industrial Engineering / Flow Control","emp":"5,000-10,000","eb":"5,000+","st":"Subsidiary (Smiths Group plc)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Subsidiary)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["GLOBAL CORPORATE STRATEGIST (General Manager, Strategy)"],"roles":["Other / Non-HR"]},{"c":"Kognivera IT Solutions","ind":"IT Services / Digital Engineering","emp":"150-220","eb":"200–500","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["Global Head of Talent Acquisition","Senior Manager-HR"],"roles":["GM/AGM/Manager HR","VP/Head HR"]},{"c":"Concorde","ind":"Real Estate","emp":"500-1,000","eb":"1,000–5,000","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["GM HR","Head HR"],"roles":["GM/AGM/Manager HR","VP/Head HR"]},{"c":"Critical Facility Group Pte Ltd., Singapore","ind":"Critical Infrastructure / Electrical Engineering","emp":"11-50","eb":"<200","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"Undisclosed","seg":"Mid / Long-Tail","desigs":["Group Chief Human Resources Officer"],"roles":["CHRO/CPO"]},{"c":"Capitalmind Financial Services","ind":"Fintech / Wealth Management","emp":"30-50","eb":"<200","st":"Series A","fc":"Early/Mid VC (Seed–Series B)","amt":"$5.1M (2025)","seg":"Core ICP (VC-Funded)","desigs":["Group CHRO - HR"],"roles":["CHRO/CPO"]},{"c":"Esyasoft Holding","ind":"Energy Tech / Smart Utilities","emp":"~1,000","eb":"1,000–5,000","st":"Subsidiary (Sirius International Holding / IHC)","fc":"Subsidiary / MNC / GCC","amt":"Undisclosed","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Group Head HR"],"roles":["VP/Head HR"]},{"c":"Omega Hospitals","ind":"Healthcare / Oncology","emp":"2,000-5,000","eb":"5,000+","st":"Private Equity","fc":"PE / Strategic Equity","amt":"₹500 Cr (2024)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Group VP & Head - HR"],"roles":["VP/Head HR"]},{"c":"Sattva","ind":"Real Estate","emp":"4,500+","eb":"1,000–5,000","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Head - HR"],"roles":["VP/Head HR"]},{"c":"Moog Motion Controls Pvt Ltd","ind":"Industrial Automation / Aerospace & Defense","emp":"500+","eb":"500–1,000","st":"Subsidiary (Moog Inc.)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Subsidiary)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Head - HR"],"roles":["VP/Head HR"]},{"c":"Turno","ind":"EV / Automotive","emp":"350-400","eb":"200–500","st":"Pre-Series B","fc":"Early/Mid VC (Seed–Series B)","amt":"$5.5M (2025)","seg":"Core ICP (VC-Funded)","desigs":["Head – HR & Admin"],"roles":["Admin/Workplace"]},{"c":"GadGeon Medical Systems (WebCardio)","ind":"MedTech / Healthcare","emp":"140-200","eb":"200–500","st":"Subsidiary (Gadgeon Smart Systems)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Subsidiary)","seg":"Mid / Long-Tail","desigs":["Head - HR | Operations | Service Delivery"],"roles":["VP/Head HR"]},{"c":"Arjas Steel","ind":"Steel / Manufacturing","emp":"~2,500","eb":"1,000–5,000","st":"Acquired by SMIORE","fc":"Acquired / Merged","amt":"₹3,000 Cr EV (2024)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Head & VP – HR"],"roles":["VP/Head HR"]},{"c":"Natural Remedies","ind":"Pharmaceuticals / Herbal Healthcare","emp":"~1,100","eb":"1,000–5,000","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Head- Global Talent Acquisition"],"roles":["VP/Head HR"]},{"c":"Visara Software","ind":"IT Services / Software","emp":"10-50","eb":"<200","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["Head HR"],"roles":["VP/Head HR"]},{"c":"Vertex","ind":"Biotechnology / Pharmaceuticals","emp":"~6,400","eb":"5,000+","st":"Public (NASDAQ)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Head HR"],"roles":["VP/Head HR"]},{"c":"Moving Walls","ind":"AdTech / Enterprise SaaS","emp":"200-260","eb":"200–500","st":"Series A","fc":"Early/Mid VC (Seed–Series B)","amt":"$3.75M (2020)","seg":"Core ICP (VC-Funded)","desigs":["Head HR"],"roles":["VP/Head HR"]},{"c":"Velocis Systems Pvt Ltd","ind":"IT Services / System Integration","emp":"2,100-3,900+","eb":"1,000–5,000","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Head HR"],"roles":["VP/Head HR"]},{"c":"The Hartford India","ind":"Insurance / InsurTech (GCC)","emp":"~1,200 (India target; ~19,200 global parent)","eb":"1,000–5,000","st":"Subsidiary (The Hartford, NYSE: HIG)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Subsidiary)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Head HR","Head of Learning and Development"],"roles":["Other / Non-HR","VP/Head HR"]},{"c":"Jupiter Capital Private Limited","ind":"Private Equity / Investment Firm","emp":"15-50","eb":"<200","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["Head HR"],"roles":["VP/Head HR"]},{"c":"Ranger Apparel Export Pvt Ltd","ind":"Apparel / Textile Manufacturing","emp":"1,400-1,600+","eb":"1,000–5,000","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Head HR & Admin"],"roles":["Admin/Workplace"]},{"c":"Celsior Technologies Pvt Ltd","ind":"IT Services / Digital Engineering","emp":"500-1,000","eb":"1,000–5,000","st":"Subsidiary (Pyramid Consulting)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Subsidiary)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Head HRBP"],"roles":["VP/Head HR"]},{"c":"Meinhardt EPCM (India) Private Limited","ind":"Engineering & Construction (EPCM)","emp":"500-1,000","eb":"1,000–5,000","st":"Subsidiary (Meinhardt Group)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Subsidiary)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Head Human Resources"],"roles":["VP/Head HR"]},{"c":"Blueleaf Energy","ind":"Renewable Energy","emp":"~160","eb":"<200","st":"Subsidiary (Macquarie Asset Management)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Subsidiary)","seg":"Mid / Long-Tail","desigs":["Head of HR"],"roles":["VP/Head HR"]},{"c":"Agrim Housing Finance","ind":"Financial Services / Housing Finance","emp":"~170","eb":"<200","st":"Private / Rights Issue","fc":"Early/Mid VC (Seed–Series B)","amt":"₹30 Cr (2026)","seg":"Core ICP (VC-Funded)","desigs":["Head of HR"],"roles":["VP/Head HR"]},{"c":"Avetta","ind":"Enterprise SaaS / Supply Chain Risk Management","emp":"750-1,000","eb":"1,000–5,000","st":"Acquired by EQT Private Equity","fc":"Acquired / Merged","amt":"~$3B (2024)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Head of HR"],"roles":["VP/Head HR"]},{"c":"Intellicar Telematics Pvt Ltd","ind":"EV / Automotive IoT & Telematics","emp":"100-150","eb":"<200","st":"Series A","fc":"Early/Mid VC (Seed–Series B)","amt":"$13.5M (2025)","seg":"Core ICP (VC-Funded)","desigs":["Head of People & Culture","Sr Manager - HR"],"roles":["GM/AGM/Manager HR","VP/Head HR"]},{"c":"Whatfix","ind":"Enterprise SaaS / Digital Adoption","emp":"850-1,100","eb":"1,000–5,000","st":"Series E","fc":"Late-Stage VC (Series C+)","amt":"$125M (2024)","seg":"Core ICP (VC-Funded)","desigs":["Head of People & Culture - India & ROW","R Partner - People Engagement and Strategic Projects"],"roles":["GM/AGM/Manager HR","VP/Head HR"]},{"c":"H&CO","ind":"Accounting, Tax & Technology Consulting","emp":"1,500+","eb":"1,000–5,000","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Head People Experience"],"roles":["VP/Head HR"]},{"c":"Press Ganey","ind":"Healthcare Technology & Analytics","emp":"3,000-4,000+","eb":"1,000–5,000","st":"Acquired by Qualtrics","fc":"Acquired / Merged","amt":"$6.75B (2026)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Head-HR"],"roles":["VP/Head HR"]},{"c":"ELGI EQUIPMENTS LIMITED","ind":"Industrial Manufacturing / Capital Goods","emp":"2,100-2,400","eb":"1,000–5,000","st":"Public (NSE/BSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Head-HR, Corporate Functions","HRBP"],"roles":["GM/AGM/Manager HR","VP/Head HR"]},{"c":"Numocity","ind":"EV Charging / Enterprise SaaS","emp":"51-200","eb":"200–500","st":"Acquired by ABB","fc":"Acquired / Merged","amt":"Undisclosed (2022)","seg":"Mid / Long-Tail","desigs":["HR","Human Resources Manager"],"roles":["GM/AGM/Manager HR","Other / Non-HR"]},{"c":"Feedback Insights","ind":"Market Research / Consulting","emp":"51-200 (~106)","eb":"<200","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["HR"],"roles":["Other / Non-HR"]},{"c":"transition venture capital","ind":"Venture Capital / Climate Tech","emp":"11-50 (~20)","eb":"<200","st":"VC Fund","fc":"Other (NGO / VC Fund / PSU)","amt":"₹700 Cr Fund I (2025)","seg":"Mid / Long-Tail","desigs":["HR - Manager","HR Executive"],"roles":["GM/AGM/Manager HR","Other / Non-HR"]},{"c":"ADIA Health","ind":"HealthTech / AI","emp":"11-50 (~26)","eb":"<200","st":"Seed","fc":"Early/Mid VC (Seed–Series B)","amt":"$5.9M (2026)","seg":"Core ICP (VC-Funded)","desigs":["HR and TA Head"],"roles":["VP/Head HR"]},{"c":"StoneX","ind":"Financial Services","emp":"~5,300-6,100","eb":"5,000+","st":"Public (NASDAQ)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["HR Business Partner"],"roles":["GM/AGM/Manager HR"]},{"c":"Trane Technologies","ind":"Industrial Manufacturing / HVAC","emp":"10,000+ (~44,000)","eb":"5,000+","st":"Public (NYSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["HR Director"],"roles":["Director HR"]},{"c":"Softtek India Pvt Ltd","ind":"IT Services","emp":"500-1,000 (~750)","eb":"500–1,000","st":"Subsidiary (Softtek)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Subsidiary)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["HR Executive","HR Executive","Human Resources Leader"],"roles":["GM/AGM/Manager HR","Other / Non-HR"]},{"c":"PRAJWAL SURGICAL AND SCIENTIFICS PVT LTD","ind":"MedTech / Healthcare Distribution","emp":"50-200","eb":"200–500","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["HR Head"],"roles":["VP/Head HR"]},{"c":"Routetomarket Media India Pvt Ltd","ind":"Marketing / Sales & Distribution","emp":"11-50 (~20)","eb":"<200","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["HR Lead"],"roles":["GM/AGM/Manager HR"]},{"c":"Mobility India","ind":"Non-Profit / Healthcare & Rehabilitation","emp":"50-100+","eb":"<200","st":"Non-Profit / NGO","fc":"Other (NGO / VC Fund / PSU)","amt":"N/A (Non-Profit)","seg":"Mid / Long-Tail","desigs":["HR Manager"],"roles":["GM/AGM/Manager HR"]},{"c":"Veritech Infosystems Pvt Ltd","ind":"IT Services / Software Development","emp":"11-50","eb":"<200","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["HR Manager"],"roles":["GM/AGM/Manager HR"]},{"c":"Quantum BSO","ind":"Logistics & Maritime Software / Enterprise SaaS","emp":"20-100","eb":"<200","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["HR Manager"],"roles":["GM/AGM/Manager HR"]},{"c":"CloudFiles","ind":"Enterprise SaaS / Document Management","emp":"12-32","eb":"<200","st":"Pre-Seed","fc":"Early/Mid VC (Seed–Series B)","amt":"₹2.36 Cr / ~$315K (2021)","seg":"Core ICP (VC-Funded)","desigs":["Hr manager"],"roles":["GM/AGM/Manager HR"]},{"c":"Myelin Foundry Pvt Ltd","ind":"DeepTech / Edge AI","emp":"51-200","eb":"200–500","st":"Equity (Post-Series A)","fc":"Early/Mid VC (Seed–Series B)","amt":"$4M (2024)","seg":"Core ICP (VC-Funded)","desigs":["HR Manager","Senior HR Associate"],"roles":["GM/AGM/Manager HR","Other / Non-HR"]},{"c":"Tamira","ind":"Healthcare / Aesthetic Surgery & Wellness","emp":"50-100","eb":"<200","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["HRBP"],"roles":["GM/AGM/Manager HR"]},{"c":"MEDMONGERS INC","ind":"Healthcare & Medical Equipment / E-commerce","emp":"51-100","eb":"<200","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["HRBP"],"roles":["GM/AGM/Manager HR"]},{"c":"Renault Group","ind":"Automotive","emp":"~100,541","eb":"5,000+","st":"Public (Euronext Paris: RNO)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["HRBP - Corp. Functions India"],"roles":["GM/AGM/Manager HR"]},{"c":"GIVA (Indie Jewels Fashions Pvt Ltd)","ind":"D2C Jewellery / Retail","emp":"~2,344 (1,001-5,000)","eb":"1,000–5,000","st":"Venture Debt (post-Series D)","fc":"Late-Stage VC (Series C+)","amt":"₹90 Cr (Nov 2026; preceded by $100M+ / ₹975 Cr Series D in Nov 2026)","seg":"Core ICP (VC-Funded)","desigs":["HRBP Lead","Senior Vice President - Human Resource"],"roles":["GM/AGM/Manager HR","VP/Head HR"]},{"c":"Uttaram InConstruct LLp","ind":"Construction & Project Management","emp":"10-50","eb":"<200","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["Human Resource Manager"],"roles":["GM/AGM/Manager HR"]},{"c":"Unilog","ind":"B2B E-commerce SaaS","emp":"500-1,000","eb":"1,000–5,000","st":"Private Equity (Majority Stake Acquired by Investcorp)","fc":"Acquired / Merged","amt":"Undisclosed (2021)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Human Resources Director"],"roles":["Director HR"]},{"c":"Engage Digital Partners","ind":"Sports Marketing & Digital Media","emp":"130+","eb":"<200","st":"Acquired by Brave Bison","fc":"Acquired / Merged","amt":"Up to £10.6M (2025)","seg":"Mid / Long-Tail","desigs":["Human Resources Manager"],"roles":["GM/AGM/Manager HR"]},{"c":"Tenstorrent India Pvt. Ltd","ind":"Semiconductors / AI Hardware","emp":"~95 (India) / 1,300+ (Global)","eb":"<200","st":"Series E (Parent: Tenstorrent)","fc":"Late-Stage VC (Series C+)","amt":"$1.5B (2026)","seg":"Core ICP (VC-Funded)","desigs":["India and APAC HR Lead"],"roles":["GM/AGM/Manager HR"]},{"c":"Marrow/Dailyrounds","ind":"HealthTech / Medical EdTech","emp":"501-1,000","eb":"1,000–5,000","st":"Acquired by M3, Inc.","fc":"Acquired / Merged","amt":"Undisclosed","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["L&D Manager"],"roles":["Other / Non-HR"]},{"c":"Moonfrog Labs Private Limited","ind":"Mobile Gaming","emp":"100-250","eb":"200–500","st":"Acquired by Stillfront Group","fc":"Acquired / Merged","amt":"$90M (2021)","seg":"Mid / Long-Tail","desigs":["Lead Talent Acquisition"],"roles":["GM/AGM/Manager HR"]},{"c":"Flipkart","ind":"E-Commerce","emp":"22,000+","eb":"5,000+","st":"Subsidiary (Walmart) / Late Stage","fc":"Subsidiary / MNC / GCC","amt":"$1B (2024)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Manager","Regional Head"],"roles":["Other / Non-HR"]},{"c":"Avanze Technologies","ind":"IT Services / Mortgage Technology","emp":"500-1,000","eb":"1,000–5,000","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Manager – HR"],"roles":["GM/AGM/Manager HR"]},{"c":"CELLWORKS RESEARCH INDIA PRIVATE LIMITED","ind":"Biotechnology / Precision Oncology","emp":"51-200","eb":"200–500","st":"Series C1 (Parent: Cellworks Group)","fc":"Late-Stage VC (Series C+)","amt":"$21.3M (2023)","seg":"Core ICP (VC-Funded)","desigs":["Manager - HR and Operations"],"roles":["GM/AGM/Manager HR"]},{"c":"Mfine (Lifecell International Private Limited)","ind":"HealthTech / Diagnostics & Healthcare","emp":"2,400-4,400+","eb":"1,000–5,000","st":"Private Equity (LifeWell JV)","fc":"PE / Strategic Equity","amt":"$80M (2022)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Manager - HR Business Partner"],"roles":["GM/AGM/Manager HR"]},{"c":"Pace Digitek Limited","ind":"Telecom Infrastructure & Renewable Energy","emp":"1,500+","eb":"1,000–5,000","st":"Public (NSE/BSE)","fc":"Public (Listed)","amt":"N/A (Public - ₹819.15 Cr IPO, 2025)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Manager - Talent Acquisition"],"roles":["GM/AGM/Manager HR"]},{"c":"Carrier Inc","ind":"HVAC / Industrial Manufacturing","emp":"~47,000","eb":"5,000+","st":"Public (NYSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Manager HR"],"roles":["GM/AGM/Manager HR"]},{"c":"Galactus Funware Technology Pvt Ltd","ind":"Gaming / Esports","emp":"100-300","eb":"200–500","st":"Series E","fc":"Late-Stage VC (Series C+)","amt":"$150M (2021)","seg":"Core ICP (VC-Funded)","desigs":["Manager- People Strategy & Development"],"roles":["GM/AGM/Manager HR"]},{"c":"LSEG","ind":"Financial Markets Infrastructure / Data","emp":"~28,500-30,700","eb":"5,000+","st":"Public (LSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Manager- TA"],"roles":["Other / Non-HR"]},{"c":"nVent","ind":"Electrical Equipment / Industrial","emp":"~12,000-12,400","eb":"5,000+","st":"Public (NYSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Mnager TA","Talent Acquisition Manager"],"roles":["GM/AGM/Manager HR","Other / Non-HR"]},{"c":"Jana Small Finance Bank","ind":"Banking / Financial Services","emp":"~26,246","eb":"5,000+","st":"Public (NSE/BSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["President & CHRO","Vice President"],"roles":["CHRO/CPO","Other / Non-HR"]},{"c":"TE Connectivity","ind":"Electronics / Connectors & Sensors","emp":"~90,000-100,000+","eb":"5,000+","st":"Public (NYSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Regional HR Partner","Regional HR Partner"],"roles":["GM/AGM/Manager HR"]},{"c":"Novotech","ind":"Clinical Research (CRO) / Healthcare","emp":"~3,000","eb":"1,000–5,000","st":"Private Equity","fc":"PE / Strategic Equity","amt":"Undisclosed","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Senior Director, People Services/Head of People Services"],"roles":["VP/Head HR"]},{"c":"MOVATE","ind":"IT Services / Digital & CX","emp":"12,000-16,000","eb":"5,000+","st":"Private Equity","fc":"PE / Strategic Equity","amt":"Undisclosed","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["SENIOR DIRECTOR-HR"],"roles":["Director HR"]},{"c":"Embitel Technologies","ind":"Automotive Software / Digital Engineering","emp":"1,200-1,550","eb":"1,000–5,000","st":"Acquired by Volkswagen Group","fc":"Acquired / Merged","amt":"Undisclosed","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Senior Human Resources Manager"],"roles":["GM/AGM/Manager HR"]},{"c":"SM Electronic Technologies Private Limite","ind":"Electronics / Semiconductor Distribution","emp":"~500+","eb":"500–1,000","st":"Subsidiary (Satori Electric)","fc":"Subsidiary / MNC / GCC","amt":"Undisclosed","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Senior Manager - HR","VP - Human Resources"],"roles":["GM/AGM/Manager HR","VP/Head HR"]},{"c":"METRO Wholesale India","ind":"Wholesale / B2B Retail","emp":"2,700-3,500","eb":"1,000–5,000","st":"Acquired by Reliance Retail","fc":"Acquired / Merged","amt":"₹2,850 Cr (2023)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Senior Manager - HR Operations and C and B"],"roles":["GM/AGM/Manager HR"]},{"c":"Olyv India (formerly SmartCoin)","ind":"Fintech / Digital Lending","emp":"450-550","eb":"500–1,000","st":"Series C","fc":"Late-Stage VC (Series C+)","amt":"₹57.62 Cr (~$6.15M) (2026)","seg":"Core ICP (VC-Funded)","desigs":["Senior Manager HR"],"roles":["GM/AGM/Manager HR"]},{"c":"Center for Study of Science, Technology and Policy","ind":"Public Policy / Research Think Tank","emp":"51-200","eb":"200–500","st":"Non-Profit / Think Tank","fc":"Other (NGO / VC Fund / PSU)","amt":"N/A (Non-Profit / Grant-Funded)","seg":"Mid / Long-Tail","desigs":["Senior Officer-HR"],"roles":["Other / Non-HR"]},{"c":"Northern Trust","ind":"Financial Services / Asset & Wealth Management","emp":"~24,000","eb":"5,000+","st":"Public (NASDAQ)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Senior Vice President"],"roles":["Other / Non-HR"]},{"c":"3S Applied Technologies Limited","ind":"Industrial Manufacturing / Automotive Components","emp":"950-1,000","eb":"1,000–5,000","st":"Bootstrapped / Private (MG Brothers Group)","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Senior Vice President"],"roles":["Other / Non-HR"]},{"c":"Zepto","ind":"Quick Commerce / E-Commerce","emp":"5,100-7,800","eb":"5,000+","st":"Pre-IPO","fc":"Late-Stage VC (Series C+)","amt":"₹1,000+ Cr (~$105M) (2026)","seg":"Core ICP (VC-Funded)","desigs":["Senior Vice President - HR"],"roles":["VP/Head HR"]},{"c":"Amazon","ind":"E-Commerce / Cloud Computing & Technology","emp":"~1,576,000","eb":"5,000+","st":"Public (NASDAQ)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Software Development Manager"],"roles":["Other / Non-HR"]},{"c":"SolarEdge Technologies","ind":"Renewable Energy / Solar Technology","emp":"~3,500","eb":"1,000–5,000","st":"Public (NASDAQ)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Sr Director HR and Talent Management"],"roles":["Director HR"]},{"c":"Codeyoung","ind":"EdTech / Online Learning","emp":"350-500","eb":"500–1,000","st":"Series A","fc":"Early/Mid VC (Seed–Series B)","amt":"$5M (2025)","seg":"Core ICP (VC-Funded)","desigs":["Sr Director Human resources"],"roles":["Director HR"]},{"c":"Sense Semi Technologies Pvt. Ltd","ind":"Semiconductors / Fabless Chip Design","emp":"11-50","eb":"<200","st":"Seed","fc":"Early/Mid VC (Seed–Series B)","amt":"₹25 Cr (~$2.75M) (2026)","seg":"Core ICP (VC-Funded)","desigs":["Sr HR Manager"],"roles":["GM/AGM/Manager HR"]},{"c":"ASM Technologies Ltd","ind":"IT Services / Engineering R&D","emp":"1,800+","eb":"1,000–5,000","st":"Public (BSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Sr Leader- HR"],"roles":["GM/AGM/Manager HR"]},{"c":"Pelatro Limited","ind":"Enterprise SaaS / Telecom Software","emp":"~300","eb":"200–500","st":"Public (NSE Emerge)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Mid / Long-Tail","desigs":["Sr. Director - HR"],"roles":["Director HR"]},{"c":"Cheq Digital","ind":"Fintech / Consumer Credit","emp":"50-200","eb":"200–500","st":"Seed","fc":"Early/Mid VC (Seed–Series B)","amt":"$4.2M (2024)","seg":"Core ICP (VC-Funded)","desigs":["Sr. Director / Head Of HR"],"roles":["VP/Head HR"]},{"c":"Aptos Retail","ind":"Enterprise SaaS / Retail Technology","emp":"1,001-5,000","eb":"5,000+","st":"Acquired by Goldman Sachs","fc":"Acquired / Merged","amt":"Undisclosed","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Sr. Director, Human Resources"],"roles":["Director HR"]},{"c":"Micro Labs Limited","ind":"Pharmaceuticals","emp":"10,000+","eb":"5,000+","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Sr. General Manager – Human Resources"],"roles":["GM/AGM/Manager HR"]},{"c":"Elecbits Technologies India Pvt. Ltd","ind":"Electronics Manufacturing / Hardware Tech","emp":"50-100","eb":"<200","st":"Series A","fc":"Early/Mid VC (Seed–Series B)","amt":"$5.5M (2025)","seg":"Core ICP (VC-Funded)","desigs":["Sr. HRBP"],"roles":["GM/AGM/Manager HR"]},{"c":"NASH Industries","ind":"Precision Engineering / Contract Manufacturing","emp":"1,000-5,000","eb":"5,000+","st":"Private Equity","fc":"PE / Strategic Equity","amt":"Undisclosed","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Sr. Manager - HR"],"roles":["GM/AGM/Manager HR"]},{"c":"Arcadis","ind":"Engineering & Design Consultancy","emp":"~34,400","eb":"5,000+","st":"Public (Euronext Amsterdam)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Sr.TA Specialist","TA Specialist"],"roles":["Other / Non-HR"]},{"c":"Croma","ind":"Consumer Electronics Retail","emp":"10,000+","eb":"5,000+","st":"Subsidiary (Tata Group)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Subsidiary)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["TA Head"],"roles":["Other / Non-HR"]},{"c":"Tata Electronics","ind":"Semiconductors & Electronics Manufacturing","emp":"75,000+","eb":"5,000+","st":"Subsidiary (Tata Group)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Subsidiary)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Talent Acquisition Leader"],"roles":["GM/AGM/Manager HR"]},{"c":"Infinx","ind":"HealthTech / Healthcare RCM","emp":"~8,000","eb":"5,000+","st":"Private Equity","fc":"PE / Strategic Equity","amt":"Undisclosed","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Talent Acquisition Manager"],"roles":["GM/AGM/Manager HR"]},{"c":"o9 Solutions, Inc.","ind":"Enterprise SaaS / Supply Chain AI","emp":"~3,300-3,900","eb":"1,000–5,000","st":"Private Equity","fc":"PE / Strategic Equity","amt":"$116M (2023)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Talent Acquisition Manager","Talent Acquisition Manager (APAC)"],"roles":["GM/AGM/Manager HR"]},{"c":"AirFi.Aero","ind":"Aviation Tech / Inflight Entertainment","emp":"50-100","eb":"<200","st":"Seed","fc":"Early/Mid VC (Seed–Series B)","amt":"€1.3M (2016)","seg":"Core ICP (VC-Funded)","desigs":["V.P - People Success"],"roles":["Other / Non-HR"]},{"c":"Microland Limited","ind":"IT Services / Digital Infrastructure","emp":"~4,500-5,500","eb":"5,000+","st":"Private Equity","fc":"PE / Strategic Equity","amt":"$11M (2006)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Vice President - HR"],"roles":["VP/Head HR"]},{"c":"USDC Global","ind":"EdTech / Higher Education","emp":"200-500","eb":"500–1,000","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["Vice President - Human Resources"],"roles":["VP/Head HR"]},{"c":"Waterlabs AI","ind":"HealthTech / AI Automation","emp":"~200","eb":"200–500","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["Vice President - Human Resources"],"roles":["VP/Head HR"]},{"c":"Smartshift","ind":"Enterprise Software / SAP Automation","emp":"350-600","eb":"500–1,000","st":"Private Equity","fc":"PE / Strategic Equity","amt":"Undisclosed (2023)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Vice President & Global Head of HR"],"roles":["VP/Head HR"]},{"c":"Tata AIG General Insurance Co Ltd","ind":"Insurance / Financial Services","emp":"8,750-15,000","eb":"5,000+","st":"Subsidiary (Tata Group)","fc":"Subsidiary / MNC / GCC","amt":"N/A (Subsidiary)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Vice President and Zonal Head HR"],"roles":["VP/Head HR"]},{"c":"Tenarai","ind":"IT Services / Enterprise AI","emp":"5,500-7,500","eb":"5,000+","st":"Acquired by Apax Partners","fc":"Acquired / Merged","amt":"Undisclosed (2021)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Vice President Human Resources"],"roles":["VP/Head HR"]},{"c":"Avaya","ind":"Enterprise Communications / Cloud Software","emp":"~8,000-8,500","eb":"5,000+","st":"Private Equity","fc":"PE / Strategic Equity","amt":"$150M (2023)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Vice President Human Resources"],"roles":["VP/Head HR"]},{"c":"SURIN AUTOMOTIVE PRIVATE LIMITED","ind":"Automotive Components / Manufacturing","emp":"2,000-2,900","eb":"1,000–5,000","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Vice President Human Resources"],"roles":["VP/Head HR"]},{"c":"SBI Life Insurance Co. Ltd.","ind":"Insurance / Financial Services","emp":"~29,344","eb":"5,000+","st":"Public (NSE/BSE)","fc":"Public (Listed)","amt":"N/A (Public)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["Vice President Human Resources"],"roles":["VP/Head HR"]},{"c":"TestVagrant Technologies","ind":"IT Services / Software Testing","emp":"51-200","eb":"200–500","st":"Bootstrapped / Private","fc":"Bootstrapped / Private","amt":"N/A (Bootstrapped)","seg":"Mid / Long-Tail","desigs":["Vice President Human Resources"],"roles":["VP/Head HR"]},{"c":"Allen","ind":"EdTech / Education","emp":"10,000+","eb":"5,000+","st":"Private Equity","fc":"PE / Strategic Equity","amt":"$600M (2022)","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["VP - HR"],"roles":["VP/Head HR"]},{"c":"Algoworks","ind":"IT Services / Software Engineering","emp":"500-1,000","eb":"1,000–5,000","st":"Private Equity (Trivest Partners)","fc":"PE / Strategic Equity","amt":"Undisclosed","seg":"Cash Cow (Enterprise / GCC / PE)","desigs":["VP HR"],"roles":["VP/Head HR"]},{"c":"Deskera","ind":"Enterprise SaaS / Cloud ERP","emp":"150-200","eb":"200–500","st":"Convertible Note / Media-for-Equity","fc":"Early/Mid VC (Seed–Series B)","amt":"$2.8M-$3M (2023)","seg":"Core ICP (VC-Funded)","desigs":["VP, Corporate Operations and HR"],"roles":["VP/Head HR"]},{"c":"Lucidity","ind":"Cloud Infrastructure / Enterprise SaaS","emp":"51-200","eb":"200–500","st":"Series A","fc":"Early/Mid VC (Seed–Series B)","amt":"$21M (2025)","seg":"Core ICP (VC-Funded)","desigs":["VP-HR"],"roles":["VP/Head HR"]}];
+
+    const SEGMENTS = ["Cash Cow (Enterprise / GCC / PE)", "Core ICP (VC-Funded)", "Mid / Long-Tail"];
+    const EMP_ORDER = ["<200", "200–500", "500–1,000", "1,000–5,000", "5,000+"];
+    const ROLES = ["CHRO/CPO", "Admin/Workplace", "VP/Head HR", "Director HR", "GM/AGM/Manager HR", "Other / Non-HR"];
+    const FUNDS = [
+      "Public (Listed)",
+      "Subsidiary / MNC / GCC",
+      "PE / Strategic Equity",
+      "Acquired / Merged",
+      "Late-Stage VC (Series C+)",
+      "Early/Mid VC (Seed–Series B)",
+      "Bootstrapped / Private",
+      "Other (NGO / VC Fund / PSU)"
+    ];
+
+    const state = {
+      segments: new Set(),
+      emps: new Set(),
+      roles: new Set(),
+      funds: new Set(),
+      search: "",
+      cellFilter: null, // { fc, eb }
+      sort: "seg"
+    };
+
+    function buildPills(containerId, items, stateSet) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      items.forEach(item => {
+        const btn = document.createElement("button");
+        btn.textContent = item;
+        btn.className = "pill-btn px-2.5 py-1 rounded-full text-xs cursor-pointer" + (stateSet.has(item) ? " active" : "");
+        btn.onclick = () => {
+          if (stateSet.has(item)) stateSet.delete(item);
+          else stateSet.add(item);
+          state.cellFilter = null;
+          clearPresetHighlight();
+          render();
+        };
+        el.appendChild(btn);
+      });
+    }
+
+    function clearPresetHighlight() {
+      document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+    }
+
+    function applyPreset(name) {
+      state.segments.clear();
+      state.emps.clear();
+      state.roles.clear();
+      state.funds.clear();
+      state.search = "";
+      state.cellFilter = null;
+      document.getElementById("search-input").value = "";
+
+      if (name === "cashcows") {
+        state.segments.add("Cash Cow (Enterprise / GCC / PE)");
+      } else if (name === "coreicp") {
+        state.segments.add("Core ICP (VC-Funded)");
+      } else if (name === "chro_admin") {
+        state.roles.add("CHRO/CPO");
+        state.roles.add("Admin/Workplace");
+      } else if (name === "senior_dm") {
+        ["CHRO/CPO", "Admin/Workplace", "VP/Head HR", "Director HR"].forEach(r => state.roles.add(r));
+      } else if (name === "sweetspot") {
+        ["CHRO/CPO", "Admin/Workplace", "VP/Head HR", "Director HR"].forEach(r => state.roles.add(r));
+        ["500–1,000", "1,000–5,000", "5,000+"].forEach(e => state.emps.add(e));
+      } else if (name === "cashcow_dm") {
+        state.segments.add("Cash Cow (Enterprise / GCC / PE)");
+        ["CHRO/CPO", "Admin/Workplace", "VP/Head HR", "Director HR"].forEach(r => state.roles.add(r));
+      } else if (name === "icp_dm") {
+        state.segments.add("Core ICP (VC-Funded)");
+        ["CHRO/CPO", "Admin/Workplace", "VP/Head HR", "Director HR"].forEach(r => state.roles.add(r));
+      }
+
+      clearPresetHighlight();
+      const activeBtn = document.querySelector(`.preset-btn[data-preset="${name}"]`);
+      if (activeBtn) activeBtn.classList.add("active");
+      render();
+    }
+
+    function getFiltered(ignoreCell = false) {
+      const q = state.search.trim().toLowerCase();
+      return DATA.filter(d => {
+        if (state.segments.size && !state.segments.has(d.seg)) return false;
+        if (state.emps.size && !state.emps.has(d.eb)) return false;
+        if (state.funds.size && !state.funds.has(d.fc)) return false;
+        if (state.roles.size && !d.roles.some(r => state.roles.has(r))) return false;
+        if (q) {
+          const hay = (d.c + " " + d.ind + " " + d.desigs.join(" ") + " " + d.st + " " + d.amt).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (!ignoreCell && state.cellFilter) {
+          if (d.fc !== state.cellFilter.fc || d.eb !== state.cellFilter.eb) return false;
+        }
+        return true;
+      });
+    }
+
+    function empRank(eb) {
+      return EMP_ORDER.indexOf(eb);
+    }
+
+    function segBadge(seg) {
+      if (seg.startsWith("Cash Cow")) {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)]"><span class="w-2 h-2 rounded-full" style="background:var(--chart-1)"></span>Cash Cow</span>`;
+      }
+      if (seg.startsWith("Core ICP")) {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)]"><span class="w-2 h-2 rounded-full" style="background:var(--chart-2)"></span>Core ICP</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] text-[var(--muted-foreground)]"><span class="w-2 h-2 rounded-full" style="background:var(--chart-4)"></span>Long-Tail</span>`;
+    }
+
+    function updateROI(ccCount, icpCount) {
+      const cost = parseFloat(document.getElementById("sl-cost").value);
+      const ccConv = parseFloat(document.getElementById("sl-cc-conv").value);
+      const ccDeal = parseFloat(document.getElementById("sl-cc-deal").value);
+      const icpConv = parseFloat(document.getElementById("sl-icp-conv").value);
+      const icpDeal = parseFloat(document.getElementById("sl-icp-deal").value);
+
+      document.getElementById("val-cost").textContent = `₹${cost.toFixed(1)} L`;
+      document.getElementById("val-cc-conv").textContent = `${ccConv}%`;
+      document.getElementById("val-cc-deal").textContent = `₹${ccDeal} L`;
+      document.getElementById("val-icp-conv").textContent = `${icpConv}%`;
+      document.getElementById("val-icp-deal").textContent = `₹${icpDeal} L`;
+
+      const ccDeals = ccCount * (ccConv / 100);
+      const icpDeals = icpCount * (icpConv / 100);
+      const ccRev = ccDeals * ccDeal;
+      const icpRev = icpDeals * icpDeal;
+      const totRev = ccRev + icpRev;
+      const roi = cost > 0 ? totRev / cost : 0;
+
+      document.getElementById("out-cc-rev").textContent = `₹${ccRev.toFixed(1)} L (${ccDeals.toFixed(1)} deals)`;
+      document.getElementById("out-icp-rev").textContent = `₹${icpRev.toFixed(1)} L (${icpDeals.toFixed(1)} deals)`;
+      document.getElementById("out-tot-rev").textContent = `₹${totRev.toFixed(1)} L`;
+      document.getElementById("out-roi").textContent = `${roi.toFixed(1)}×`;
+
+      const ccShare = totRev > 0 ? Math.round((ccRev / totRev) * 100) : 0;
+      document.getElementById("out-share-note").textContent =
+        totRev > 0
+          ? `${ccShare}% of projected revenue comes from Cash Cows (${100 - ccShare}% from Core ICP).`
+          : `Adjust conversion or filters to simulate sponsorship ROI.`;
+    }
+
+    function render() {
+      buildPills("lever-segment", SEGMENTS, state.segments);
+      buildPills("lever-emp", EMP_ORDER, state.emps);
+      buildPills("lever-role", ROLES, state.roles);
+      buildPills("lever-fund", FUNDS, state.funds);
+
+      const matrixData = getFiltered(true);
+      const rows = getFiltered(false);
+
+      const total = rows.length;
+      const delCount = rows.reduce((s, d) => s + d.desigs.length, 0);
+      const cc = rows.filter(d => d.seg.startsWith("Cash Cow")).length;
+      const icp = rows.filter(d => d.seg.startsWith("Core ICP")).length;
+      const tail = total - cc - icp;
+      const big = rows.filter(d => ["500–1,000", "1,000–5,000", "5,000+"].includes(d.eb)).length;
+
+      const pct = n => total ? ((n / total) * 100).toFixed(1) + "%" : "0%";
+
+      document.getElementById("kpi-total").textContent = total;
+      document.getElementById("kpi-delegates").textContent = `${delCount} delegate${delCount === 1 ? "" : "s"}`;
+      document.getElementById("kpi-cashcow").textContent = cc;
+      document.getElementById("kpi-cashcow-pct").textContent = `${pct(cc)} of filtered`;
+      document.getElementById("kpi-icp").textContent = icp;
+      document.getElementById("kpi-icp-pct").textContent = `${pct(icp)} of filtered`;
+      document.getElementById("kpi-tail").textContent = tail;
+      document.getElementById("kpi-tail-pct").textContent = `${pct(tail)} of filtered`;
+      document.getElementById("kpi-500plus").textContent = big;
+      document.getElementById("kpi-500plus-pct").textContent = `${pct(big)} enterprise scale`;
+
+      document.getElementById("bar-cashcow").style.width = total ? `${(cc / total) * 100}%` : "0%";
+      document.getElementById("bar-icp").style.width = total ? `${(icp / total) * 100}%` : "0%";
+      document.getElementById("bar-tail").style.width = total ? `${(tail / total) * 100}%` : "0%";
+
+      const ratioEl = document.getElementById("ratio-label");
+      if (cc > 0 && icp > 0) {
+        ratioEl.textContent = cc >= icp
+          ? `${(cc / icp).toFixed(1)}× more Cash Cows than Core ICP`
+          : `${(icp / cc).toFixed(1)}× more Core ICP than Cash Cows`;
+      } else if (cc > 0) {
+        ratioEl.textContent = `100% Cash Cows in selection`;
+      } else if (icp > 0) {
+        ratioEl.textContent = `100% Core ICP in selection`;
+      } else {
+        ratioEl.textContent = `No Cash Cows or Core ICP in current slice`;
+      }
+
+      // Render Matrix
+      const counts = {};
+      let maxCell = 1;
+      FUNDS.forEach(f => {
+        counts[f] = {};
+        EMP_ORDER.forEach(e => counts[f][e] = 0);
+      });
+      matrixData.forEach(d => {
+        if (counts[d.fc] && counts[d.fc][d.eb] !== undefined) {
+          counts[d.fc][d.eb]++;
+          if (counts[d.fc][d.eb] > maxCell) maxCell = counts[d.fc][d.eb];
+        }
+      });
+
+      const cellBadge = document.getElementById("cell-badge");
+      if (state.cellFilter) {
+        cellBadge.classList.remove("hidden");
+        cellBadge.textContent = `Cell: ${state.cellFilter.fc} × ${state.cellFilter.eb} (click to clear)`;
+      } else {
+        cellBadge.classList.add("hidden");
+      }
+
+      const mBody = document.getElementById("matrix-body");
+      mBody.innerHTML = "";
+      FUNDS.forEach(f => {
+        const rowSum = EMP_ORDER.reduce((s, e) => s + counts[f][e], 0);
+        if (rowSum === 0 && matrixData.length > 0) return;
+        const tr = document.createElement("tr");
+        tr.className = "border-b border-[var(--border)]";
+        let html = `<td class="py-2 pr-3 font-medium whitespace-nowrap">${f}</td>`;
+        EMP_ORDER.forEach(e => {
+          const val = counts[f][e];
+          const isSel = state.cellFilter && state.cellFilter.fc === f && state.cellFilter.eb === e;
+          const opacity = val === 0 ? 0.04 : (0.15 + 0.7 * (val / maxCell));
+          const isVC = f.includes("VC");
+          const colorVar = isVC ? "var(--chart-2)" : "var(--chart-1)";
+          html += `<td class="p-1 text-center">
+            <div data-fc="${f}" data-eb="${e}" class="matrix-cell rounded-md py-1.5 px-2 font-mono tabular-nums ${val ? "font-bold" : "text-[var(--muted-foreground)]"} ${isSel ? "selected-cell" : ""}" style="background: color-mix(in srgb, ${colorVar} ${Math.round(opacity * 100)}%, transparent);">
+              ${val || "–"}
+            </div>
+          </td>`;
+        });
+        html += `<td class="py-2 pl-2 text-right font-mono font-bold tabular-nums">${rowSum}</td>`;
+        tr.innerHTML = html;
+        mBody.appendChild(tr);
+      });
+
+      mBody.querySelectorAll(".matrix-cell").forEach(cell => {
+        cell.onclick = () => {
+          const fc = cell.dataset.fc;
+          const eb = cell.dataset.eb;
+          if (state.cellFilter && state.cellFilter.fc === fc && state.cellFilter.eb === eb) {
+            state.cellFilter = null;
+          } else {
+            state.cellFilter = { fc, eb };
+          }
+          render();
+        };
+      });
+
+      // Update ROI
+      updateROI(cc, icp);
+
+      // Sort & Render Table
+      const sorted = [...rows].sort((a, b) => {
+        if (state.sort === "seg") {
+          const sa = SEGMENTS.indexOf(a.seg), sb = SEGMENTS.indexOf(b.seg);
+          return sa !== sb ? sa - sb : empRank(b.eb) - empRank(a.eb);
+        }
+        if (state.sort === "icp") {
+          const ord = ["Core ICP (VC-Funded)", "Cash Cow (Enterprise / GCC / PE)", "Mid / Long-Tail"];
+          const sa = ord.indexOf(a.seg), sb = ord.indexOf(b.seg);
+          return sa !== sb ? sa - sb : empRank(b.eb) - empRank(a.eb);
+        }
+        if (state.sort === "emp_desc") {
+          return empRank(b.eb) - empRank(a.eb) || a.c.localeCompare(b.c);
+        }
+        return a.c.localeCompare(b.c);
+      });
+
+      document.getElementById("table-count").textContent = sorted.length;
+      const tBody = document.getElementById("table-body");
+      if (!sorted.length) {
+        tBody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-[var(--muted-foreground)]">No companies match the selected levers. Try clearing a filter.</td></tr>`;
+      } else {
+        tBody.innerHTML = sorted.map((d, i) => `
+          <tr class="hover:bg-[var(--secondary)]/40">
+            <td class="py-2 px-3 text-[var(--muted-foreground)] tabular-nums">${i + 1}</td>
+            <td class="py-2 px-3 font-semibold">${d.c}</td>
+            <td class="py-2 px-3 whitespace-nowrap">${segBadge(d.seg)}</td>
+            <td class="py-2 px-3">${d.desigs.join("<br/>")}</td>
+            <td class="py-2 px-3 text-[var(--muted-foreground)]">${d.ind}</td>
+            <td class="py-2 px-3 whitespace-nowrap font-mono">${d.emp}</td>
+            <td class="py-2 px-3">
+              <div class="font-medium">${d.st}</div>
+              <div class="text-[var(--muted-foreground)]">${d.amt}</div>
+            </td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    // Event bindings
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.onclick = () => applyPreset(btn.dataset.preset);
+    });
+    document.getElementById("btn-reset").onclick = () => applyPreset("all");
+    document.getElementById("search-input").oninput = e => {
+      state.search = e.target.value;
+      clearPresetHighlight();
+      render();
+    };
+    document.getElementById("sort-select").onchange = e => {
+      state.sort = e.target.value;
+      render();
+    };
+    ["sl-cost", "sl-cc-conv", "sl-cc-deal", "sl-icp-conv", "sl-icp-deal"].forEach(id => {
+      document.getElementById(id).oninput = () => {
+        const rows = getFiltered(false);
+        updateROI(
+          rows.filter(d => d.seg.startsWith("Cash Cow")).length,
+          rows.filter(d => d.seg.startsWith("Core ICP")).length
+        );
+      };
+    });
+    document.getElementById("btn-export").onclick = () => {
+      const rows = getFiltered(false);
+      const header = ["Company", "Segment", "Designations", "Industry", "Employee Size", "Employee Bucket", "Funding Stage", "Funding Category", "Last Funding Amount"];
+      const esc = v => `"${String(v).replace(/"/g, '""')}"`;
+      const csv = [header.map(esc).join(",")]
+        .concat(rows.map(d => [d.c, d.seg, d.desigs.join(" | "), d.ind, d.emp, d.eb, d.st, d.fc, d.amt].map(esc).join(",")))
+        .join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `chro_bangalore_filtered_${rows.length}_companies.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    render();
+  </script>
+</body>
+</html>
